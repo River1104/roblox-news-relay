@@ -1,0 +1,38 @@
+name: Roblox News
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: roblox-news
+  cancel-in-progress: false
+
+jobs:
+  check-news:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r roblox-news-forever/requirements.txt
+      - run: python main.py
+        working-directory: roblox-news-forever
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      - name: Persist state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add roblox-news-forever/seen.json roblox-news-forever/last_run.txt
+          if git diff --staged --quiet; then
+            echo "no state change"
+          else
+            git commit -m "chore: update news state [skip ci]"
+            git push
+          fi
