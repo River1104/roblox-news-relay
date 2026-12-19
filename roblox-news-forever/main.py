@@ -1,6 +1,9 @@
 """
 Fetch Roblox newsroom posts and send NEW ones to a Discord webhook.
 Designed to run on a GitHub Actions cron — free, no server, no trial.
+
+v2: pulls each article's real og:image / description / date so embeds
+look like proper news cards instead of blank or generic-hero cards.
 """
 
 import html
@@ -25,6 +28,7 @@ BACKFILL = os.getenv("BACKFILL", "false").lower() in ("1", "true", "yes")
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; RobloxNewsRelay/1.0)"}
 MONTHS = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
+FALLBACK_IMAGE = "https://www.roblox.com/favicon.ico"
 
 
 def load_seen() -> set[str]:
@@ -40,8 +44,8 @@ def save_seen(seen: set[str]) -> None:
     STATE.write_text(json.dumps(sorted(seen)[-1000:]), encoding="utf-8")
 
 
-def get(url: str) -> str:
-    r = requests.get(url, headers=HEADERS, timeout=25)
+def get(session: requests.Session, url: str) -> str:
+    r = session.get(url, headers=HEADERS, timeout=25)
     r.raise_for_status()
     return r.text
 
@@ -66,7 +70,6 @@ def from_html(body: str) -> list[dict]:
         title = re.sub(r"\bRead more\b", "", title, flags=re.I).strip(" |–-")
         if not title or len(title) < 8 or title.lower() in ("newsroom", "all news"):
             continue
-        # Prefer the nearest heading when link text is a jumble of category + title
         parent = a.find_parent(["article", "div", "li"]) or a.parent
         heading = parent.find(["h1", "h2", "h3", "h4"]) if parent else None
         if heading and heading.get_text(strip=True) and len(heading.get_text(strip=True)) > 8:
@@ -124,26 +127,63 @@ def from_feed(body: str) -> list[dict]:
     return out
 
 
-def embed(item: dict) -> dict:
+def og_meta(session: requests.Session, url: str) -> dict:
+    """Real per-article image, description and publish date from meta tags."""
+    result = {"image": None, "description": None, "when": None}
+    try:
+        soup = BeautifulSoup(get(session, url), "html.parser")
+        def meta(value: str) -> str | None:
+            tag = (soup.find("meta", attrs={"property": value})
+                   or soup.find("meta", attrs={"name": value}))
+            return tag.get("content", "").strip() if tag else None
+
+        img = meta("og:image") or meta("twitter:image")
+        if img:
+            cand = urljoin(url, img)
+            if cand.startswith("http"):
+                result["image"] = cand
+        desc = meta("og:description") or meta("description")
+        if desc:
+            result["description"] = clean(desc)[:280]
+        published = meta("article:published_time")
+        if published:
+            try:
+                result["when"] = datetime.fromisoformat(
+                    published.replace("Z", "+00:00")
+                ).astimezone(timezone.utc)
+            except ValueError:
+                pass
+    except requests.RequestException as exc:
+        print(f"[warn] could not read article meta {url}: {exc}")
+    return result
+
+
+def embed(item: dict, meta: dict) -> dict:
     e = {
         "title": item["title"],
         "url": item["url"],
         "color": 15158332,
+        "author": {"name": "Roblox Newsroom", "url": NEWSROOM},
         "footer": {"text": "Roblox Newsroom"},
     }
-    if item["summary"]:
-        e["description"] = item["summary"][:280] + ("…" if len(item["summary"]) > 280 else "")
-    if item["image"] and item["image"].startswith("http"):
-        e["image"] = {"url": item["image"]}
-    if item["when"]:
-        e["timestamp"] = item["when"].isoformat()
+    desc = meta["description"] or item["summary"]
+    if desc:
+        e["description"] = desc[:280] + ("…" if len(desc) > 280 else "")
+    image = meta["image"] or item["image"] or FALLBACK_IMAGE
+    if image and image.startswith("http"):
+        e["image"] = {"url": image}
+        e["thumbnail"] = {"url": FALLBACK_IMAGE}
+    when = meta["when"] or item["when"]
+    if when:
+        e["timestamp"] = when.isoformat()
     return e
 
 
-def post(item: dict) -> None:
-    r = requests.post(
+def post(session: requests.Session, item: dict) -> None:
+    meta = og_meta(session, item["url"])
+    r = session.post(
         WEBHOOK + ("&wait=true" if "?" in WEBHOOK else "?wait=true"),
-        json={"embeds": [embed(item)]},
+        json={"embeds": [embed(item, meta)]},
         headers={"Content-Type": "application/json"},
         timeout=25,
     )
@@ -153,9 +193,10 @@ def post(item: dict) -> None:
 def main() -> None:
     HEARTBEAT.write_text(datetime.now(timezone.utc).isoformat() + "\n", encoding="utf-8")
     seen = load_seen()
+    session = requests.Session()
 
     try:
-        items = from_feed(get(FEED_URL)) if FEED_URL else from_html(get(NEWSROOM))
+        items = from_feed(get(session, FEED_URL)) if FEED_URL else from_html(get(session, NEWSROOM))
     except requests.RequestException as exc:
         print(f"[warn] fetch failed: {exc}")
         return
@@ -177,7 +218,7 @@ def main() -> None:
 
     for item in reversed(fresh[:MAX_PER_RUN]):
         try:
-            post(item)
+            post(session, item)
             seen.add(item["id"])
             print(f"[ok] posted: {item['title']}")
             time.sleep(1)
