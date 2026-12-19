@@ -1,1 +1,27 @@
-["https://corp.roblox.com/newsroom/2026/12/holiday-parent-guide-setting-kids-up-for-safe-play-this-season", "https://corp.roblox.com/newsroom/2026/12/how-roblox-uses-ai-to-review-30000-code-changes-a-week", "https://corp.roblox.com/newsroom/2026/12/inside-roblox-realitys-first-player-preview", "https://corp.roblox.com/newsroom/2026/12/part-2-how-we-build-verify-and-scale-the-code-review-agent", "https://corp.roblox.com/newsroom/2026/12/roblox-expands-ai-capabilities-through-acquisition-of-customuse-and-flowstate", "https://corp.roblox.com/newsroom/2026/12/roblox-partners-with-esports-foundation-brings-rivals-to-esports-nations-cup", "https://corp.roblox.com/newsroom/2026/12/scaling-build-for-the-us-and-beyond", "https://corp.roblox.com/newsroom/2026/12/the-2026-roblox-replay-what-players-searched-wore-and-watched-and-what-comes-next"]
+{
+ "version": 3,
+ "ids": [
+  "https://corp.roblox.com/newsroom/2026/12/holiday-parent-guide-setting-kids-up-for-safe-play-this-season",
+  "https://corp.roblox.com/newsroom/2026/12/how-roblox-uses-ai-to-review-30000-code-changes-a-week",
+  "https://corp.roblox.com/newsroom/2026/12/inside-roblox-realitys-first-player-preview",
+  "https://corp.roblox.com/newsroom/2026/12/new-riot-games-titles-now-available-on-roblox",
+  "https://corp.roblox.com/newsroom/2026/12/part-2-how-we-build-verify-and-scale-the-code-review-agent",
+  "https://corp.roblox.com/newsroom/2026/12/roblox-expands-ai-capabilities-through-acquisition-of-customuse-and-flowstate",
+  "https://corp.roblox.com/newsroom/2026/12/roblox-partners-with-esports-foundation-brings-rivals-to-esports-nations-cup",
+  "https://corp.roblox.com/newsroom/2026/12/scaling-build-for-the-us-and-beyond",
+  "https://corp.roblox.com/newsroom/2026/12/the-2026-roblox-replay-what-players-searched-wore-and-watched-and-what-comes-next"
+ ],
+ "known": [
+  "https://corp.roblox.com/newsroom/#main-content",
+  "https://corp.roblox.com/newsroom/2026/12/holiday-parent-guide-setting-kids-up-for-safe-play-this-season",
+  "https://corp.roblox.com/newsroom/2026/12/how-roblox-uses-ai-to-review-30000-code-changes-a-week",
+  "https://corp.roblox.com/newsroom/2026/12/inside-roblox-realitys-first-player-preview",
+  "https://corp.roblox.com/newsroom/2026/12/new-riot-games-titles-now-available-on-roblox",
+  "https://corp.roblox.com/newsroom/2026/12/part-2-how-we-build-verify-and-scale-the-code-review-agent",
+  "https://corp.roblox.com/newsroom/2026/12/roblox-expands-ai-capabilities-through-acquisition-of-customuse-and-flowstate",
+  "https://corp.roblox.com/newsroom/2026/12/roblox-partners-with-esports-foundation-brings-rivals-to-esports-nations-cup",
+  "https://corp.roblox.com/newsroom/2026/12/scaling-build-for-the-us-and-beyond",
+  "https://corp.roblox.com/newsroom/2026/12/the-2026-roblox-replay-what-players-searched-wore-and-watched-and-what-comes-next"
+ ],
+ "backfill_month": "2026-12"
+}
